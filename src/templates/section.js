@@ -15,8 +15,11 @@ const MaybeLink = ({ item, children, className }) => {
   return <div className={className}>{children}</div>
 }
 
-const Cards = ({ items }) => (
-  <div className="cards">
+// Sections shown full width with smaller cards, because they hold many items
+const WIDE_SECTIONS = ["studio"]
+
+const Cards = ({ items, compact }) => (
+  <div className={compact ? "cards compact" : "cards"}>
     {items.map(item => (
       <MaybeLink key={item.notionId} item={item} className="card">
         {item.cover && <img src={item.cover} alt="" loading="lazy" />}
@@ -61,13 +64,14 @@ const PublicationList = ({ items }) => {
 const SectionPage = ({ data, pageContext }) => {
   const { page, items } = data
   const list = items.nodes
+  const wide = WIDE_SECTIONS.includes(pageContext.section)
   let body
   if (pageContext.section === "publications") body = <PublicationList items={list} />
   else if (pageContext.section === "teaching") body = <TeachingList items={list} />
-  else body = <Cards items={list} />
+  else body = <Cards items={list} compact={wide} />
 
   return (
-    <Layout current={pageContext.section}>
+    <Layout current={pageContext.section} wide={wide}>
       <SEO title={`${page.title} | Mert Tosun`} description={page.description} pathname={page.path} />
       <h1>{page.title}</h1>
       {page.html && <div className="intro" dangerouslySetInnerHTML={{ __html: page.html }} />}

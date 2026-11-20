@@ -185,3 +185,29 @@
     body { margin-top: 40px; }
     .site-header { flex-direction: column; align-items: flex-start; margin-bottom: 2.5em; }
   }
+
+  /* ---------- Wide sections (e.g. Studio Projects) ---------- */
+  .container.wide { max-width: 1440px; padding: 20px 40px; }
+
+  .container.wide .intro { max-width: 800px; }
+
+  .cards.compact {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 2em 1.5em;
+  }
+
+  .cards.compact .card h2 { font-size: 15px; line-height: 1.35; }
+
+  .cards.compact .card p { font-size: 13px; }
+
+  .cards.compact .card p:not(.meta):not(.tags) {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 600px) {
+    .container.wide { padding: 20px; }
+    .cards.compact { grid-template-columns: repeat(2, 1fr); gap: 1.5em 1em; }
+  }

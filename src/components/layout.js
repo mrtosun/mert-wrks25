@@ -3,8 +3,9 @@ import { Link, useStaticQuery, graphql } from "gatsby"
 import "../styles/global.css"
 import { sections } from "../../notion.config"
 
-// Shared shell for inner pages: logo dot + section navigation + footer
-const Layout = ({ children, current }) => {
+// Shared shell for inner pages: logo dot + section navigation + footer.
+// `wide` widens the page for card-heavy sections (see WIDE_SECTIONS in templates/section.js).
+const Layout = ({ children, current, wide = false }) => {
   const data = useStaticQuery(graphql`
     query {
       allNotionEntry(filter: { collection: { eq: "pages" } }) {
@@ -17,7 +18,7 @@ const Layout = ({ children, current }) => {
     .filter(Boolean)
 
   return (
-    <main className="container">
+    <main className={wide ? "container wide" : "container"}>
       <header className="site-header">
         <Link to="/" className="blue-circle" aria-label="Home" />
         <nav className="site-nav">
