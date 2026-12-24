@@ -132,7 +132,7 @@ window.SONGBOOK_CONFIG={
   <div class="libfoot">
     <span id="storeNote" class="grow"></span>
     <a class="btn ghost" href="#send">Send songs from chord sites</a>
-    <button class="btn ghost" type="button" id="fromDrive">Add files from Drive</button>
+    <button class="btn ghost" type="button" id="fromDrive">Sync with Drive</button>
     <label class="btn ghost" for="impFile">Import files</label><input type="file" id="impFile" multiple accept=".txt,.cho,.chordpro,.chopro,.pro,.crd,.json" hidden>
   </div>
 </div></section>
@@ -731,13 +731,14 @@ function fromFile(text,f){
   return s;
 }
 
-/* ---- Google sign-in (browser token, drive.file scope) ---- */
+/* ---- Google sign-in (browser token, drive scope; app is in Testing mode, owner is the only test user) ---- */
+const SCOPE='https://www.googleapis.com/auth/drive';
 let token=null,tokenExp=0,tokenClient=null,folderId=null,connState='',lastSync=0;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-async function gis(){if(!window.google?.accounts?.oauth2)await loadScript('https://accounts.google.com/gsi/client');if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:'https://www.googleapis.com/auth/drive.file',callback:()=>{}});}
+async function gis(){if(!window.google?.accounts?.oauth2)await loadScript('https://accounts.google.com/gsi/client');if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:()=>{}});}
 function getToken(){return new Promise(async(res,rej)=>{
   try{await gis();}catch{rej({code:'net'});return;}
-  tokenClient.callback=r=>{if(r.error){rej({code:'denied'});return;}token=r.access_token;tokenExp=Date.now()+((r.expires_in||3600)-90)*1000;lsSet('sb.tok',{token,exp:tokenExp});res(token);};
+  tokenClient.callback=r=>{if(r.error){rej({code:'denied'});return;}token=r.access_token;tokenExp=Date.now()+((r.expires_in||3600)-90)*1000;lsSet('sb.tok',{token,exp:tokenExp,scope:SCOPE});res(token);};
   tokenClient.error_callback=()=>rej({code:'denied'});
   tokenClient.requestAccessToken({prompt:''});
 });}
@@ -1123,6 +1124,8 @@ async function chooseFolder(){
 $('fromDrive').onclick=async()=>{
   if(DEMO)return toast('Connect Google Drive to use this.');
   if(!store.ready())return setConn(queue.size?'expired':'disconnected');
+  toast('Checking the Drive folder…');await sync();return toast(`${songs.size} song${songs.size==1?'':'s'} in the folder`);
+  if(!store.ready())return setConn(queue.size?'expired':'disconnected');
   let docs;try{docs=await pick('files');}catch{return toast('Couldn’t open the Drive picker.');}
   if(!docs.length)return;let n=0;toast('Adding…',20000);
   for(const d of docs){try{const txt=await store.read(d.id);const s=fromFile(txt,{id:null,name:d.name,modifiedTime:new Date().toISOString()});s.created=Date.now();
@@ -1142,13 +1145,13 @@ function setConn(st){
   connState=st;
   const n=queue.size;
   const M={disconnected:['Connect Google Drive to load and save your songs.','Connect Google Drive'],
-    folder:['One more step: pick your “Chord database” folder. The app can only see the folder you choose.','Choose folder'],
+    folder:['The “Chord database” folder can’t be opened. Check it’s still in your Drive (not in the trash), then try again.','Try again'],
     expired:[`Your Google session ended${n?` — ${n} change${n>1?'s':''} waiting to be saved`:''}.`,'Reconnect'],
     sync:['Loading your songs from Google Drive…','']}[st];
   $('conn').hidden=!M;if(M){$('connMsg').textContent=M[0];$('connBtn').hidden=!M[1];$('connBtn').textContent=M[1];}
   refreshStore();
 }
-$('connBtn').onclick=()=>connState=='folder'?chooseFolder():connect();
+$('connBtn').onclick=()=>connect();
 function refreshStore(){
   const el=$('storeNote');if(!el)return;
   if(DEMO){el.textContent='Demo mode — songs stay in this browser until Google keys are added to the page.';return;}
@@ -1207,7 +1210,7 @@ async function init(){
   if(Object.keys(cache.files||{}).length)rebuild();
   route();
   if(DEMO){folderId='demo';setConn('ok');await sync();return;}
-  const t=lsGet('sb.tok',null);if(t&&t.exp>Date.now()){token=t.token;tokenExp=t.exp;}
+  const t=lsGet('sb.tok',null);if(t&&t.exp>Date.now()&&t.scope===SCOPE){token=t.token;tokenExp=t.exp;}
   folderId=lsGet('sb.folder',null)||CFG.folderId;
   if(!token){loaded=true;setConn('disconnected');refresh();return;}
   try{if(await store.folderOk(folderId)){setConn('ok');await sync();}else setConn('folder');}catch(e){handleErr(e);}
