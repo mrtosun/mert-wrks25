@@ -18,14 +18,16 @@ The steps below are kept for reference.
    - Contact information: your Gmail address. Agree to the policy, then click **Create**.
 4. Open **Google Auth platform → Audience**. Under **Test users**, click **Add users** and add your Gmail address.
 5. Open **Google Auth platform → Data Access → Add or Remove Scopes** and add
-   `https://www.googleapis.com/auth/drive.file`. Then click **Save**.
+   `https://www.googleapis.com/auth/drive`. Then click **Save**.
+   (The app first used `drive.file` + the Drive file picker, but Firefox and Safari block the picker's cookies, so it now reads the folder directly.)
 6. Open **Google Auth platform → Clients → Create client**:
    - Application type: **Web application**
    - Authorized JavaScript origins: `https://mert.works`, plus `https://www.mert.works` if your site uses www, and `http://localhost:8000` for `gatsby develop`.
    - Leave redirect URIs empty. Copy the **Client ID**.
-7. Open **APIs & Services → Credentials → Create credentials → API key**. Then restrict the key:
+7. Open **APIs & Services → Credentials → Create credentials → API key** (only used by the old picker flow). Restrict the key:
    - Application restrictions: **Websites**, set to `https://mert.works/*` and `http://localhost:8000/*`
-   - API restrictions: **Google Picker API** only. Copy the key.
+   - Websites also need `https://docs.google.com/*` (the picker runs there).
+   - API restrictions: **Google Picker API** and **Google Drive API**. Copy the key.
 8. Copy your **Project number** (digits only) from **IAM & Admin → Settings**.
 
 ## 2. The three values (already filled in)
@@ -54,8 +56,8 @@ None of these values is a secret. Only you, signed in to your Google account, ca
 ## 4. First visit
 
 1. Open https://mert.works/songbook/ and tap **Connect Google Drive**.
-2. Tap **Choose folder** and pick **Chord database**. You only do this once.
-   With the `drive.file` permission, the app can only see that folder and the files it creates.
+2. Google warns the app isn't verified (it's your own app in Testing mode): tap **Continue**, then allow Drive access.
+   The page only ever reads and writes the Chord database folder set in `folderId`.
 3. To bring over the songs from the Claude version, tap **Download backup** there.
    Then tap **Import files** here and choose that `.json` file. Each song becomes a `.chordpro` file in Drive.
 4. Open the **Send songs from chord sites** page in the songbook. Set up the iPhone shortcut and drag the bookmark button.
@@ -66,9 +68,8 @@ None of these values is a secret. Only you, signed in to your Google account, ca
 - Google sign-in lasts about an hour. After that, a **Reconnect** bar appears.
   Changes you make in the meantime wait until you reconnect.
   Songs you've already loaded stay readable on that device, even offline.
-- If you drop `.chordpro` files into the folder from your computer, the app can't see them until you tap
-  **Add files from Drive** and pick them once. Plain chords-over-lyrics `.txt` files work too.
-  They're cleaned up when they open.
+- `.chordpro` or plain chords-over-lyrics `.txt` files you drop into the folder from your computer appear
+  on the next sync (tap **Sync with Drive**, or reopen the page). Plain text is cleaned up when it opens.
 - Deleting a song moves its file to the Drive trash, so you can restore it from there.
 - Each file looks like this. Other ChordPro apps (SongbookPro, OnSong) can open it.
 
